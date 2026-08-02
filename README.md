@@ -4,6 +4,10 @@ An end-to-end Oracle ERP inventory module — Forms for data entry, Reports for 
 
 Full spec/context: [context.md](context.md). Written case study (design, real bugs found, real results): [CASE_STUDY.md](CASE_STUDY.md). Raw live-execution transcripts: [screenshots/evidence/live_run_transcript.md](screenshots/evidence/live_run_transcript.md).
 
+## Screenshots
+
+No image screenshots are checked in yet — the automated build/verification environment used to produce this repo had no way to save a `.png` to disk. Instead, [screenshots/evidence/live_run_transcript.md](screenshots/evidence/live_run_transcript.md) has the real console output, copy-pasted verbatim, from every phase of the live run: schema creation, RBAC, audit trail, the two real bugs found and fixed, the tuning before/after `EXPLAIN PLAN`, the ETL migration's 15-migrated/5-quarantined result, and the SCD Type 2 timeline query. Actual screenshots can be dropped into this folder later and linked here.
+
 ## Architecture
 
 The Oracle DB schema is the single source of truth. Every UI layer (Forms, APEX) writes through the same `pkg_inventory` / `pkg_rbac` PL/SQL API — never direct table writes. See [context.md §4](context.md) for the full diagram.
