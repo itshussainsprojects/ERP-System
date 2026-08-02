@@ -6,7 +6,21 @@ Full spec/context: [context.md](context.md). Written case study (design, real bu
 
 ## Screenshots
 
-No image screenshots are checked in yet — the automated build/verification environment used to produce this repo had no way to save a `.png` to disk. Instead, [screenshots/evidence/live_run_transcript.md](screenshots/evidence/live_run_transcript.md) has the real console output, copy-pasted verbatim, from every phase of the live run: schema creation, RBAC, audit trail, the two real bugs found and fixed, the tuning before/after `EXPLAIN PLAN`, the ETL migration's 15-migrated/5-quarantined result, and the SCD Type 2 timeline query. Actual screenshots can be dropped into this folder later and linked here.
+Real screenshots, captured directly from the live Oracle FreeSQL (26ai) session used to build and verify this project:
+
+**Reorder alerts view** (`vw_open_reorder_alerts`) — suggested reorder quantities computed by the forecast engine:
+![Open reorder alerts](screenshots/01_reorder_alerts.png)
+
+**ETL migration errors** — 5 deliberately dirty legacy rows individually quarantined:
+![ETL migration errors](screenshots/02_etl_migration_errors.png)
+
+**Tuning — before the composite index** (`TABLE ACCESS FULL` on `STOCK_TXN_LOG`):
+![Tuning before](screenshots/03_tuning_before_fullscan.png)
+
+**Tuning — after the composite index** (`INDEX RANGE SCAN` on `IDX_STOCK_TXN_LOOKUP`):
+![Tuning after](screenshots/04_tuning_after_indexscan.png)
+
+Full raw console transcripts (every phase of the build, including both real bugs found and fixed) are in [screenshots/evidence/live_run_transcript.md](screenshots/evidence/live_run_transcript.md).
 
 ## Architecture
 
