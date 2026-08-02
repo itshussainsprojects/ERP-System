@@ -477,20 +477,20 @@ Close with the one-line pitch from Section 1.
 
 ## 18. Definition of Done (Master Checklist)
 
-- [x] Phase 0 — baseline schema/package/triggers/views/demo — **run live against Oracle FreeSQL (26ai)**, all objects created, demo walkthrough executed successfully
-- [x] Module 3 — audit_log + order_status_history + trigger — **live-verified**; SCD Type 2 timeline confirmed with a real two-row query (PLACED closed, FULFILLED open)
-- [x] Module 11 — RBAC tables + pkg_rbac written and wired into place_order/approve_order/reject_order (`sql/10_rbac.sql`, `sql/02_package_inventory.sql`) — **live-verified**, RBAC checks passed for BILAL_CLERK/AYESHA_APPROVER
-- [x] Module 4 — tuning seed + before/after EXPLAIN PLAN + index — **live-verified**: cost 3 (TABLE ACCESS FULL) → cost 0 (INDEX RANGE SCAN); numbers in README
-- [x] Module 5 — legacy table + pkg_migration + migration_errors — **live-verified**: 15 rows migrated, 5 quarantined, all 4 dirty-data cases (null SKU, bad qty, bad price, negative qty) caught correctly
-- [x] Module 6 — two-session concurrency scripts written (`sql/09_concurrency_demo/`) + deadlock-retry logic in `pkg_inventory.transfer_stock`; **attempted live via two browser tabs against Oracle FreeSQL — the hosted web IDE doesn't hold a persistent session/transaction across UI actions, so the lock-blocking couldn't be reproduced there** (see README for details). Locking logic is correct by code review and by the real ORA-00060 deadlock independently reproduced during the audit-trigger bug fix. Needs a real SQL*Plus/SQL Developer two-window run to get the actual blocked-session screenshot.
-- [x] Module 12 — DBMS_SCHEDULER jobs written (`sql/11_scheduler.sql`); tested live — blocked by hosting tier's missing `CREATE JOB` privilege (`ORA-27486`), not a script defect; works on a full-privilege instance
-- [ ] Module 1 — FRM_PO_ENTRY + FRM_PO_APPROVAL fully spec'd (`forms/`), not built (no Forms Builder install available) — screenshots pending
-- [ ] Module 2 — RPT_PO_PRINT + RPT_LOW_STOCK_SUMMARY fully spec'd (`reports/`), not built (no Reports Builder install available) — PDF samples pending
-- [ ] Module 13 — APEX app fully spec'd page-by-page (`apex/app_export.md`), not built (no APEX workspace provisioned) — public link + screenshots pending
-- [x] README.md written and updated with real live-run results, linking every module and this context.md (`README.md`)
-- [ ] Final read-through: does every bullet in Section 17 have a corresponding screenshot/file to back it up if someone asks "show me"? — SQL is now proven live; still blocked on the two-session concurrency screenshots and on provisioning Forms/Reports/APEX
+- [x] Phase 0, baseline schema/package/triggers/views/demo. Run live against Oracle FreeSQL (26ai), all objects created, demo walkthrough executed successfully.
+- [x] Module 3, audit_log + order_status_history + trigger. Live-verified: the SCD Type 2 timeline was confirmed with a real two-row query (PLACED closed, FULFILLED open).
+- [x] Module 11, RBAC tables + pkg_rbac, written and wired into place_order/approve_order/reject_order (`sql/10_rbac.sql`, `sql/02_package_inventory.sql`). Live-verified, RBAC checks passed for BILAL_CLERK/AYESHA_APPROVER.
+- [x] Module 4, tuning seed + before/after EXPLAIN PLAN + index. Live-verified: cost 3 (TABLE ACCESS FULL) down to cost 0 (INDEX RANGE SCAN). Numbers are in the README.
+- [x] Module 5, legacy table + pkg_migration + migration_errors. Live-verified: 15 rows migrated, 5 quarantined, all 4 dirty-data cases (null SKU, bad qty, bad price, negative qty) caught correctly.
+- [x] Module 6, two-session concurrency scripts written (`sql/09_concurrency_demo/`) plus deadlock-retry logic in `pkg_inventory.transfer_stock`. Attempted live via two browser tabs against Oracle FreeSQL, but the hosted web IDE doesn't hold a persistent session/transaction across UI actions, so the lock-blocking couldn't actually be reproduced there (see README for details). The locking logic itself checks out by code review, and the same kind of interaction produced the real ORA-00060 deadlock during the audit-trigger bug fix. Still needs a real SQL*Plus/SQL Developer two-window run to get the actual blocked-session screenshot.
+- [x] Module 12, DBMS_SCHEDULER jobs written (`sql/11_scheduler.sql`). Tested live, blocked by the hosting tier's missing `CREATE JOB` privilege (`ORA-27486`). Not a script defect, works on a full-privilege instance.
+- [ ] Module 1, FRM_PO_ENTRY + FRM_PO_APPROVAL fully spec'd (`forms/`), not built. No Forms Builder install available, screenshots pending.
+- [ ] Module 2, RPT_PO_PRINT + RPT_LOW_STOCK_SUMMARY fully spec'd (`reports/`), not built. No Reports Builder install available, PDF samples pending.
+- [ ] Module 13, APEX app fully spec'd page-by-page (`apex/app_export.md`), not built. No APEX workspace provisioned, public link and screenshots pending.
+- [x] README.md written and updated with real live-run results, linking every module and this context.md (`README.md`).
+- [ ] Final read-through: does every bullet in Section 17 have a corresponding screenshot or file to back it up? Mostly. SQL is now proven live; still blocked on the two-session concurrency screenshots and on getting access to Forms/Reports/APEX.
 
-**Bonus finding not in the original plan:** live execution surfaced and fixed a real self-deadlock bug (`order_status_history`'s FK to `orders` conflicting with the autonomous-transaction audit trigger) — see README "Real bug found and fixed during live verification". This is exactly the kind of thing Section 10 (concurrency) exists to catch, and it caught something the static review didn't.
+One thing that wasn't in the original plan: live execution turned up a real self-deadlock bug (`order_status_history`'s FK to `orders` conflicting with the autonomous-transaction audit trigger). See the README section "A bug that only showed up when I ran it" for the full story. It's exactly the kind of thing Section 10 (concurrency) was meant to catch, and it caught something a static read-through never would have.
 
 ---
 

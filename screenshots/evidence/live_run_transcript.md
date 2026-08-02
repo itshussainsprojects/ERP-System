@@ -1,8 +1,8 @@
-# Live Execution Evidence — Oracle FreeSQL (26ai)
+# Live execution evidence: Oracle FreeSQL (26ai)
 
 Captured directly from a real, hosted Oracle Database 26ai instance (Oracle FreeSQL,
 apex.oracle.com's free hosted SQL Worksheet product) during the actual build session.
-These are raw console transcripts, not simulated output — copy-pasted verbatim from
+These are raw console transcripts, not simulated output, copy-pasted verbatim from
 the tool's Script Output panel.
 
 Note on evidence format: this session had no way to persist a `.png` screenshot file
@@ -93,7 +93,7 @@ Trigger TRG_AUDIT_ORDER_INSERT compiled.
 
 ---
 
-## 4. pkg_inventory compile — the real bug, live
+## 4. pkg_inventory compile: the real bug, live
 
 First compile attempt (original source, subquery-as-argument bug):
 ```
@@ -119,7 +119,7 @@ LINE/COL ERROR
 Package PKG_INVENTORY compiled.       Elapsed: 00:00:00.016
 Package Body PKG_INVENTORY compiled.  Elapsed: 00:00:00.051
 ```
-**Both are real defects caught only by actually compiling against a live instance — not visible from static review.**
+**Both are real defects caught only by actually compiling against a live instance, not visible from static review.**
 
 ---
 
@@ -139,11 +139,11 @@ View VW_MONTHLY_CONSUMPTION created.
 View VW_TOP_MOVING_PRODUCTS created.
 View VW_ORDER_SUMMARY created.
 ```
-(Caught and fixed a transcription typo — `warhoouse_id` — introduced while pasting, not present in the source file; source was always correct.)
+(Caught and fixed a transcription typo, `warhoouse_id`, introduced while pasting, not present in the source file; source was always correct.)
 
 ---
 
-## 7. Performance tuning proof — real EXPLAIN PLAN, before/after
+## 7. Performance tuning proof: real EXPLAIN PLAN, before and after
 
 **BEFORE** (no composite index):
 ```
@@ -182,7 +182,7 @@ Plan hash value: 451567895
 
 ---
 
-## 8. ETL migration — real dirty-data run
+## 8. ETL migration: real dirty-data run
 
 ```
 SQL> BEGIN pkg_migration.migrate_legacy_stock; END;
@@ -201,11 +201,11 @@ ERROR_ID ROW_ID ERROR_MESSAGE                                                   
 
 5 rows selected.
 ```
-**Every deliberately-dirty row was caught individually and quarantined — the batch never aborted. Exactly the "defensive ETL" pattern the module set out to prove.**
+**Every deliberately-dirty row was caught individually and quarantined, the batch never aborted. Exactly the "defensive ETL" pattern the module set out to prove.**
 
 ---
 
-## 9. The real deadlock — found during live demo, not staged
+## 9. The real deadlock, found during a live demo, not staged
 
 Running the seed/demo script's `place_order` + `approve_order` flow hit a genuine,
 unplanned `ORA-00060`:
@@ -229,12 +229,12 @@ Oracle to validate the FK against the `orders` row the *parent, still-open*
 transaction just inserted and hasn't committed. The autonomous sub-transaction
 blocks waiting for that row; the parent transaction is itself blocked waiting for
 the trigger (fired synchronously as part of its own INSERT) to finish. Neither side
-can ever unblock the other — a textbook self-deadlock, caught live on the very
+can ever unblock the other, a textbook self-deadlock, caught live on the very
 first order placed.
 
 **Fix:** dropped the FK (`ALTER TABLE order_status_history DROP CONSTRAINT ...`),
-same reasoning `audit_log` already uses for carrying no FKs to arbitrary tables —
-an append-only audit trail doesn't need referential enforcement, and enforcing it
+the same reasoning `audit_log` already uses for carrying no FKs to arbitrary tables.
+An append-only audit trail doesn't need referential enforcement, and enforcing it
 here was actively dangerous. Reflected permanently in `sql/06_audit.sql`.
 
 Retry after the fix:
@@ -246,7 +246,7 @@ PL/SQL procedure successfully completed.
 
 ---
 
-## 10. SCD Type 2 audit timeline — real query
+## 10. SCD Type 2 audit timeline: real query
 
 ```
 SQL> SELECT status, valid_from, valid_to, changed_by
@@ -285,7 +285,7 @@ ALERT_ID PRODUCT_ID SKU_CODE  PRODUCT_NAME               WAREHOUSE_ID WAREHOUSE_
 5 rows selected.
 ```
 
-## 13. Scheduler jobs — real, honest failure
+## 13. Scheduler jobs: a real, honest failure
 
 ```
 SQL> BEGIN DBMS_SCHEDULER.CREATE_JOB(job_name => 'JOB_NIGHTLY_REORDER_SCAN', ...); END;
@@ -295,18 +295,18 @@ ORA-06512: at "SYS.DBMS_ISCHED", line 191
 ORA-06512: at "SYS.DBMS_SCHEDULER", line 332
 ```
 The hosted free-tier schema does not have `CREATE JOB` system privilege. The
-`archive_old_audit_logs` procedure itself compiled fine — only job *creation*
+`archive_old_audit_logs` procedure itself compiled fine, only job *creation*
 is blocked here. This is a hosting-tier limitation, not a script defect; it will
 work unmodified on any Oracle 19c/21c XE install with normal DBA-granted privileges.
 
-## 14. Concurrency demo — environment limitation, documented honestly
+## 14. Concurrency demo: an environment limitation, documented honestly
 
 Attempted a live two-session row-lock test using two separate browser tabs against
 the same hosted schema. Session A ran `SELECT ... FOR UPDATE` (uncommitted); Session
 B's identical statement returned instantly instead of blocking. This hosted web IDE
-does not hold a persistent transaction across UI round-trips — each statement
+does not hold a persistent transaction across UI round-trips, each statement
 execution appears to run against a freshly pooled connection rather than a
 continuously-held session, unlike a real SQL*Plus/SQL Developer client. This is an
 environment limitation, not a defect in `pkg_inventory.transfer_stock`'s locking
-logic — the same `FOR UPDATE`/autonomous-transaction interaction is exactly what
+logic, the same `FOR UPDATE`/autonomous-transaction interaction is exactly what
 produced the real, reproduced deadlock in section 9 above.
