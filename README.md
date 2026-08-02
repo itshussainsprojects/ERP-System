@@ -8,6 +8,7 @@ Related documents:
 |---|---|
 | [context.md](context.md) | Original project spec and the module-by-module build checklist |
 | [CASE_STUDY.md](CASE_STUDY.md) | Write-up of the design decisions and the real bugs found while testing |
+| [docs/diagrams.md](docs/diagrams.md) | ER diagram of the schema and a sequence diagram of the order flow (renders on GitHub) |
 | [screenshots/evidence/live_run_transcript.md](screenshots/evidence/live_run_transcript.md) | Raw console output from the live build/test run |
 
 ## Screenshots
