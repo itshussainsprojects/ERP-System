@@ -10,6 +10,19 @@ Most PL/SQL portfolio projects stop at CRUD plus a trigger or two. That's fine f
 
 The goal was one coherent system that covers all of that, simple enough to explain in five minutes but with enough depth to survive an hour of interview questions, and then to actually run it. Code that's never executed is a claim, not evidence.
 
+## The real-world failure this is modeled on
+
+Target's 2013 expansion into Canada is a well-documented case of exactly this kind of system failing in production. Target rushed its SAP-based supply chain implementation into a two-year window instead of the recommended three to five, and pushed merchandisers to enter data for roughly 75,000 products on a schedule nobody could realistically keep clean. By the time stores opened, up to 70% of the product data feeding the system was inaccurate: wrong dimensions, wrong prices, inconsistent location codes. The result was the specific failure mode this project's data model is built to prevent: warehouses full of stock, and store shelves empty, because the system had no reliable way to tell what was actually there or trigger a reorder in time. Target closed all 133 Canadian stores and filed for bankruptcy protection in 2015.
+
+Two root causes come up over and over in the postmortems, and both map directly to modules in this system:
+
+- **No governance over what got written to the data.** Anyone could enter anything, under deadline pressure, with no validation and no record of who changed what. This system's answer is the single write path through `pkg_inventory` (nothing bypasses it), RBAC on every write, and an audit trail that records who changed a record and when, not just what it currently says.
+- **A rushed, ungoverned bulk load of the initial product data**, which is exactly the scenario `pkg_migration` (Module 5) is built for: load the legacy data, validate every row, and quarantine the bad ones into `migration_errors` instead of trusting a big bulk import to be clean. Fifteen minutes of the ETL demo in this project (five dirty rows out of twenty, all caught) is a small-scale rehearsal of the exact problem that, unchecked and at real scale, helped end Target's presence in Canada.
+
+There's a third piece the postmortems mention less often but that matters just as much: even with clean data, a reorder trigger that's just a number someone typed in once, with no link to how that product's demand actually behaves, will eventually be wrong in one direction or the other. That's what the dynamic reorder point module (below) is for.
+
+Sources: [Panorama Consulting, "6 Lessons Learned From The Target Canada Supply Chain Failure"](https://www.panorama-consulting.com/target-canada-supply-chain-failure/), [Henrico Dolfing, "Case Study 7: The $2.5 Billion Cross-Border Expansion Mistake by Target"](https://www.henricodolfing.ch/en/case-study-7-the-2-5-billion-cross-border-expansion-mistake-by-target/)
+
 ## How it's put together
 
 Five core tables (warehouses, suppliers, products, stock, orders/order_items, stock_txn_log) sit behind a single write package, `pkg_inventory`. Nothing writes to a transactional table directly. Every write goes through `place_order`, `approve_order`, `reject_order`, `adjust_stock`, or `transfer_stock`. That one decision is what makes everything else work: RBAC, audit logging, and stock checks all live in one place instead of being copy-pasted into every future screen that touches the data.
@@ -29,6 +42,14 @@ Forms / APEX (future)
 
 On top of that sits a forecasting function (a weighted moving average of recent consumption times the supplier's lead time), a compound trigger for reorder alerts that's written specifically to avoid the mutating-table error a naive row trigger would hit, four RBAC roles enforced inside the API rather than trusted to whatever UI calls it, and an audit table that keeps a full timeline of every order's status changes instead of just the latest state.
 
+## Statistically-grounded reorder points
+
+The original forecast function answers "how much should we order." It never answered "at what stock level should that order actually trigger," in a way that accounts for how unpredictable a given product's demand really is. `reorder_level` was a flat number someone typed in once, and two products with the same average demand but very different volatility ended up sharing the same trigger point, which is wrong for at least one of them.
+
+`sql/12_safety_stock.sql` adds a proper reorder point calculation: average daily demand times lead time, plus a safety stock term (a Z-score for the target service level, times the standard deviation of daily demand, times the square root of the lead time). That's the standard formula used in real inventory systems, not something invented for this project. Oracle has no built-in inverse normal distribution function, so rather than write a polynomial approximation that looks right and is quietly wrong (exactly the kind of code this project argues against elsewhere), the Z-scores for common service levels are a small seeded lookup table.
+
+Run live against the demo data, it immediately found a real gap: one product's static reorder level was 10, while the actual demand data supported a reorder point of 65 at a 95% service level, a 55-unit gap that would have meant reordering far too late. `vw_dynamic_reorder_recommendations` surfaces exactly this comparison for every product/warehouse pair, sorted by the size of the gap. Full output in [`screenshots/evidence/live_run_transcript.md`](screenshots/evidence/live_run_transcript.md#15-dynamic-reorder-point-safety-stock-module-real-run).
+
 ## How this differs from a typical student project
 
 | Area | Typical project | This one |
@@ -38,6 +59,7 @@ On top of that sits a forecasting function (a weighted moving average of recent 
 | Compliance | None | Full audit trail: who changed what, when, old value, new value |
 | Performance | Never measured | Real `EXPLAIN PLAN` before and after, cost 3 to 0, captured live |
 | Data engineering | None | Loads a 20-row dirty legacy table, quarantines 5 bad rows individually |
+| Forecasting | Static, manually-set reorder threshold | Reorder point computed from demand and its variability, at a chosen service level |
 | Concurrency | Assumed to work | Locking strategy documented, and a real deadlock turned up during testing (below) |
 | Verification | Reads plausible | Actually compiled and ran against a live Oracle instance |
 

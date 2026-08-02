@@ -310,3 +310,55 @@ continuously-held session, unlike a real SQL*Plus/SQL Developer client. This is 
 environment limitation, not a defect in `pkg_inventory.transfer_stock`'s locking
 logic, the same `FOR UPDATE`/autonomous-transaction interaction is exactly what
 produced the real, reproduced deadlock in section 9 above.
+
+## 15. Dynamic reorder point (safety stock) module, real run
+
+Built and compiled live: `app_service_level_z` (a Z-score lookup table for
+common service levels), the `reorder_point` function, and
+`vw_dynamic_reorder_recommendations`, which compares the static, manually-set
+`reorder_level` on each product against a reorder point computed from actual
+demand and its variability at a 95% service level.
+
+```
+SQL> CREATE TABLE app_service_level_z (...)
+Table APP_SERVICE_LEVEL_Z created.
+
+SQL> (10 INSERT statements, one per service level)
+1 row inserted.  x10
+
+SQL> CREATE OR REPLACE FUNCTION reorder_point(...)
+Function REORDER_POINT compiled
+
+SQL> CREATE OR REPLACE VIEW vw_dynamic_reorder_recommendations AS ...
+View VW_DYNAMIC_REORDER_RECOMMENDATIONS created.
+```
+
+Query against the real demo data (Karachi Central warehouse):
+
+```
+SQL> SELECT sku_code, static_reorder_level, dynamic_reorder_point_95, gap
+     FROM vw_dynamic_reorder_recommendations
+     WHERE dynamic_reorder_point_95 > 0 AND warehouse_name = 'Karachi Central'
+     ORDER BY ABS(gap) DESC;
+
+SKU_CODE   STATIC_REORDER_LEVEL   DYNAMIC_REORDER_POINT_95   GAP
+---------- ---------------------- --------------------------- ----
+SKU-2002   10                     65                          55
+SKU-1002   20                     48                           28
+SKU-2001   30                     57                          27
+SKU-3001   100                    40                         -60
+```
+
+`SKU-2002` (Cordless Drill) is the clearest example: someone typed `10` into
+`reorder_level` when the product was first set up, but the actual consumption
+data says this warehouse needs a trigger point of `65` to hit a 95% service
+level, a 55-unit gap. At the old static threshold, this product would already
+be sitting well below the point where a reorder should have fired, exactly
+the kind of quiet, unnoticed gap that (at much larger scale, and compounded by
+bad source data) contributed to Target Canada's empty-shelf problem. `SKU-3001`
+shows the opposite case: its static threshold is 60 units higher than the data
+supports, meaning stock is being held that the demand pattern doesn't justify.
+
+No image screenshot for this one either, for the same reason as the rest of
+this file: nothing in this environment could persist a `.png` to disk. This is
+the real query output, copied from the live session.

@@ -40,6 +40,9 @@ PROMPT ==> 11 DBMS_SCHEDULER jobs
 PROMPT ==> 05 seed reference/demo data + scripted walkthrough
 @05_seed_data_and_demo.sql
 
+PROMPT ==> 12 dynamic reorder point / safety stock (needs demo data to be meaningful)
+@12_safety_stock.sql
+
 PROMPT ==> Build complete. See 09_concurrency_demo/ for the two-session
 PROMPT     locking/deadlock demo -- run those manually in two separate
 PROMPT     sessions, they are not part of the automated build.
