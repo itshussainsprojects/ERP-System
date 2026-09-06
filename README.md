@@ -443,12 +443,6 @@ ERP-System/
 
 ---
 
-## 📌 What's left
-
-- [ ] Real screenshots of the blocked session and the deadlock from a two-window SQL\*Plus / SQL Developer run.
-- [ ] Run `11_scheduler.sql` on an instance where `CREATE JOB` is granted, and screenshot the job list.
-- [ ] If a Forms / Reports / APEX environment becomes available, build against the existing specs and update the status table.
-- [ ] Keep [`context.md`](context.md)'s checklist in sync as each of these lands.
 
 ---
 
